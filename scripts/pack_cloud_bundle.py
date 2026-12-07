@@ -80,22 +80,12 @@ print(f'GPU: {torch.cuda.get_device_name(0)} | {free_gb:.1f}/{tot_gb:.1f} GB | B
         ),
         code_cell(
             """
-# 2. Upload `orthocartridges_cloud_bundle.zip` (generated locally at release/orthocartridges_cloud_bundle.zip)
-#    AND install pinned 2026 PyPI packages (`whenever==0.11.0`, `narwhals==2.30.0`, `pyarrow`)
-import zipfile
+# 2. Clone the OrthoCartridges repo & install pinned 2026 PyPI packages (`whenever==0.11.0`, `narwhals==2.30.0`, `pyarrow`)
 from pathlib import Path
-from google.colab import files
 
 WORK_DIR = Path('/content/orthocartridges')
-WORK_DIR.mkdir(parents=True, exist_ok=True)
-
 if not (WORK_DIR / 'experiments/online_ttt/realworld_pypi_cartridges.py').exists():
-    print('Select `orthocartridges_cloud_bundle.zip` from your PC...')
-    uploaded = files.upload()
-    zname = next(iter(uploaded.keys()))
-    with zipfile.ZipFile(zname, 'r') as zf:
-        zf.extractall(WORK_DIR)
-    print(f'Extracted {zname} -> {WORK_DIR}')
+    !git clone https://github.com/clearspring3/orthocartridges.git /content/orthocartridges
 
 %cd /content/orthocartridges
 !pip -q install -U "transformers>=4.51.0" accelerate "whenever==0.11.0" "narwhals==2.30.0" pyarrow
@@ -103,9 +93,10 @@ if not (WORK_DIR / 'experiments/online_ttt/realworld_pypi_cartridges.py').exists
         ),
         code_cell(
             """
-# 3. Quick 0%-GPU CPU dry-run verification (confirms all 250+ unit tests & router pass in Colab!)
+# 3. Quick 0%-GPU CPU dry-run verification (confirms all unit tests, disjointness & self-gating pass!)
 !python3 -u experiments/online_ttt/realworld_pypi_cartridges.py --dry-run-cpu
 !python3 -u experiments/online_ttt/n8_cartridge_scaling.py --dry-run-cpu
+!python3 -u experiments/online_ttt/self_gating_moe_cartridges.py --dry-run-cpu
 !python3 -u experiments/online_ttt/eval_hardened_120.py --dry-run-cpu
             """
         ),
@@ -121,28 +112,24 @@ if not (WORK_DIR / 'experiments/online_ttt/realworld_pypi_cartridges.py').exists
 !python3 -u experiments/online_ttt/n8_cartridge_scaling.py --model-id Qwen/Qwen3-1.7B --min-free-vram 5.5
             """
         ),
-        md_cell("## 6. Multi-Seed Training Variance (`seed = 101, 202`) on Hardened `n = 120` (`Qwen/Qwen3-1.7B`)"),
+        md_cell("## 6. Zero-Training Blind Hidden-State Self-Gating Sparse MoE (`N = 8`, `n = 98` + `n = 24` Blind Audit)"),
         code_cell(
             """
-!python3 -u experiments/online_ttt/eval_hardened_120.py --model-id Qwen/Qwen3-1.7B --seed 101 --min-free-vram 5.5
-!python3 -u experiments/online_ttt/eval_hardened_120.py --model-id Qwen/Qwen3-1.7B --seed 202 --min-free-vram 5.5
+!python3 -u experiments/online_ttt/self_gating_moe_cartridges.py --auto-compile --model-id Qwen/Qwen3-1.7B --min-free-vram 5.5
             """
         ),
         md_cell("## 7. Model-Size Scaling (`Qwen/Qwen3-8B` BF16 — Requires L4 24 GB or A100/H100)"),
         code_cell(
             """
 # Runs both Real-World 2026 PyPI (n=40) AND Hardened n=120 Causal Ablation on Qwen/Qwen3-8B BF16!
-!python3 -u experiments/online_ttt/realworld_pypi_cartridges.py --model-id Qwen/Qwen3-8B --min-free-vram 20.0
-!python3 -u experiments/online_ttt/eval_hardened_120.py --model-id Qwen/Qwen3-8B --min-free-vram 20.0
+!python3 -u experiments/online_ttt/realworld_pypi_cartridges.py --model-id Qwen/Qwen3-8B --min-free-vram 18.0
+!python3 -u experiments/online_ttt/eval_hardened_120.py --model-id Qwen/Qwen3-8B --min-free-vram 18.0
             """
         ),
-        md_cell("## 8. Optional Cross-Family Proof (`meta-llama/Llama-3.1-8B-Instruct` — set `HF_TOKEN` first)"),
+        md_cell("## 8. Multi-Family Proof (`unsloth/Meta-Llama-3.1-8B-Instruct` BF16 — No QK-Norm, Ungated)"),
         code_cell(
             """
-# Uncomment & paste your HuggingFace read token if running gated Llama-3.1-8B-Instruct:
-# os.environ['HF_TOKEN'] = 'hf_...'
-# !python3 -u experiments/online_ttt/realworld_pypi_cartridges.py --model-id meta-llama/Llama-3.1-8B-Instruct --min-free-vram 20.0
-# !python3 -u experiments/online_ttt/eval_hardened_120.py --model-id meta-llama/Llama-3.1-8B-Instruct --min-free-vram 20.0
+!python3 -u experiments/online_ttt/eval_hardened_120.py --model-id unsloth/Meta-Llama-3.1-8B-Instruct --min-free-vram 18.0
             """
         ),
         md_cell("## 9. Inspect & Download All Saved `.tsv` Results"),

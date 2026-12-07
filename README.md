@@ -1,5 +1,9 @@
 # OrthoCartridges — Orthogonal Weight-Space Skill Compilation via Execution-Grounded Wake-Sleep Distillation
 
+[![Paper (PDF)](https://img.shields.io/badge/Paper-PDF%20(12%20pages)-b31b1b.svg)](paper/main.pdf)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/clearspring3/orthocartridges/blob/main/scripts/OrthoCartridges_Colab_Suite.ipynb)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 > **Single consumer NVIDIA GeForce RTX 3070 (8 GB) • 100% reproducible • Zero hypernetworks • Zero RL • Zero extra KV-cache tokens**
 
 **OrthoCartridges** compiles unseen reference libraries, APIs, and schemas offline into portable **10.0 MB BF16 weight-space cartridges** (`0.5%` of `Qwen/Qwen3-1.7B`, `layers 12..27, rank=16`) via **2-Round Execution-Verified Wake-Sleep Distillation (Top-64 Frozen Teacher-KL)** combined with **Exact Output-Subspace Gram-Schmidt Projection** ($B_k \perp \operatorname{span}(B_{<k})$).
