@@ -1,0 +1,7 @@
+comparison	a_only	b_only	p_value_all98	p_value_cross32
+ortho_8x8_28pairs_nat_max_gs_ms	0.012059	0.015911	0.000001	588.85
+output_gs vs prompt_full_8	25	23	8.854335e-01	1.000000e+00
+output_gs vs natural_stack	37	1	2.837623e-10	1.220703e-04
+output_gs vs oracle_rag	12	34	1.641491e-03	2.668457e-01
+routed_bank vs prompt_full_8	40	10	2.386133e-05	2.668457e-01
+routed_bank vs oracle_rag	18	12	3.615946e-01	1.000000e+00

@@ -1,0 +1,10 @@
+metric	value_a	value_b	value_c
+explicit_n98_prac_exact_recall_avgactive	52/98	102/145	1.40 (23.47ms)
+explicit_n98_card_exact_recall_avgactive	52/98	95/145	1.30 (27.20ms)
+mcnemar_prac_vs_unrouted_gs	+27	-7	8.213953e-04
+mcnemar_prac_vs_kw_routed	+3	-9	1.459961e-01
+mcnemar_card_vs_unrouted_gs	+28	-8	1.193243e-03
+mcnemar_card_vs_kw_routed	+1	-7	7.031250e-02
+calibrated_bg_z_thresh	prac=4.50	card=4.50	rank=4
+blind24_PracticeOnly_Keys_top1_exact_recall	5/24	2/24	8/32 (avg=1.21)
+blind24_CardAugmented_Keys_top1_exact_recall	19/24	13/24	20/32 (avg=1.04)

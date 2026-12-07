@@ -1,0 +1,5 @@
+condition	cf_pass	cf_tot	vf_pass	vf_tot	cross_pass	cross_tot	tot_pass	tot_n	mean_cos
+0_FROZEN_BASE (0 docs)	1	10	1	8	3	8	5	26	0.00552
+1_ORACLE_BOTH_DOCS_IN_PROMPT	3	10	0	8	3	8	6	26	0.00552
+2_COMPOSED_A+B_SIMULTANEOUS (0 docs!)	6	10	2	8	7	8	15	26	0.00552
+3_COMPOSED_0.85A+0.85B (0 docs!)	6	10	3	8	7	8	16	26	0.00552

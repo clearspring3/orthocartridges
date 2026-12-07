@@ -1,0 +1,8 @@
+comparison	a_only	b_only	p_value_all120	p_value_cross32
+kl_routed vs frozen	49	2	1.178613e-12	3.051758e-05
+kl_routed vs 4doc_full	23	2	1.943111e-05	1.171875e-02
+kl_routed vs oracle_rag	18	5	1.062202e-02	7.539062e-01
+kl_stack vs 4doc_full	21	24	7.659918e-01	2.668457e-01
+kl_stack vs sft_stack (CAUSAL KL!)	17	22	5.223974e-01	9.228516e-02
+kl_routed vs sft_routed (CAUSAL KL!)	11	1	6.347656e-03	2.148438e-02
+gs_stack vs 4doc_full	29	4	1.092860e-05	4.180908e-03

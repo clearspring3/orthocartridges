@@ -1,0 +1,9 @@
+regime	total_pass	total_pct	ci95_lo	ci95_hi	single_pass	cross_pass	cross_pct	pair2_gl_qf	avg_tok
+frozen	85	70.83	62.16	78.22	63	22	68.75	28	210
+4doc_full	115	95.83	90.62	98.21	85	30	93.75	46	3529
+oracle_rag	117	97.50	92.91	99.15	87	30	93.75	47	1351
+sft_stack	26	21.67	15.24	29.85	11	15	46.88	5	210
+sft_routed	96	80.00	71.96	86.18	75	21	65.62	39	210
+kl_stack	84	70.00	61.28	77.47	61	23	71.88	26	210
+gs_stack	96	80.00	71.96	86.18	74	22	68.75	38	210
+kl_routed	103	85.83	78.48	90.96	78	25	78.12	40	210

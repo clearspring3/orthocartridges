@@ -1,0 +1,29 @@
+timestamp	commit	tag	val_bpb	val_loss	train_loss	steps	tokens_seen	tok_per_sec	peak_vram_gb	params_m	train_secs	notes
+2026-12-05T17:20:04	uncommitted	baseline_v0	2.11661	6.82139	6.77313	139	4554752	37954	3.80	33.48	120.0	33.5M RoPE+RMSNorm+SwiGLU+SDPA+AdamW BF16
+2026-12-05T17:33:41	d0dab8c	exp01_batch_lr_wsd	2.02082	6.51267	6.37500	397	3252224	27060	3.80	33.48	120.2	grad_accum=2 (8192 tok/step), max_lr=3e-3, WSD schedule (5/70/25)
+2026-12-05T17:36:35	c383a4e	exp02_muon_qknorm	1.76751	5.69631	5.55829	400	3276800	27299	3.64	33.48	120.0	Muon(lr=0.025,NS5) for 2D hidden + AdamW(emb_lr=6e-3) + QK-Norm + F.rms_norm
+2026-12-05T17:51:09	c1dfafa	exp03_arch_resformer_relu2	1.82499	5.88156	5.83318	249	2039808	16865	2.21	33.47	120.9	ReLU2 + ResFormer v0 + x0 skip + zero-init + softcap 30 + true chunked CE
+2026-12-05T17:53:51	c1dfafa	exp03b_fast_resformer_relu2	1.74474	5.62293	5.45851	355	2908160	24155	3.86	33.47	120.4	ReLU2 + ResFormer v0 + x0 skip + zero-init + post-emb norm (no slow tanh/chunk overhead)
+2026-12-05T17:56:26	613b13d	exp04_flop_optimal_scale	1.70282	5.48785	5.19585	485	3973120	32999	3.34	19.17	120.4	19.2M FLOP-optimal (d=256, L=8, H=4, mlp=1024) + uP LR (muon=0.035, emb=1e-2)
+2026-12-05T17:59:34	2d591e1	exp05_unet_muon_fastdata	1.70979	5.51030	5.40942	478	3915776	32518	3.35	19.17	120.4	U-Net skips + in-RAM data + Muon mom warmup(0.85->0.95) + muon_lr=0.045, emb_lr=0.015, beta1=0.85, 35% cooldown
+2026-12-05T19:30:33	5ebef2f	exp06_adaptive_compile	2.02061	6.51200	6.50702	74	606208	3875	1.67	23.39	156.4	Exact 3-cluster Adaptive Softmax (14x lower head FLOPs) + BatchedMuon + torch.compile Triton + bsz=16
+2026-12-05T19:32:29	5ebef2f	smoke_85k	2.13871	6.89262	6.93326	36	294912	12385	1.67	23.39	23.8	20s speed verification
+2026-12-05T20:11:25	5ebef2f	exp06_adaptive_compiled	1.47946	4.76798	4.46777	2634	21577728	179713	1.74	23.39	120.1	Clean GPU: Exact Adaptive Softmax + BatchedMuon + Triton compile (d=256, L=8, mbs=16)
+2026-12-05T20:14:20	8deeb5d	exp07_micro_engram	1.49180	4.80777	4.43354	2439	19980288	166467	1.85	31.84	120.0	Context-Gated O(1) Bigram+Trigram Engram (65K x 64 each) + Adaptive + BatchedMuon + Triton
+2026-12-05T20:16:54	8deeb5d	exp08_mtp	1.49185	4.80791	4.69184	2043	16736256	139412	2.15	24.05	120.0	Multi-Token Prediction (t+2 aux loss w=0.30, zero eval cost) + Adaptive + BatchedMuon + Triton
+2026-12-05T20:19:59	8deeb5d	exp09_scaled_brain_384x10	1.49792	4.82747	4.66031	1483	12148736	101137	2.64	43.36	120.1	2.8x bigger Muon brain (d=384, L=10, H=6, 17.7M hidden) + Exact Adaptive Softmax + BatchedMuon + Triton
+2026-12-05T20:23:24	8deeb5d	exp10_320x6_swa_fastmuon	1.45603	4.69248	4.40656	1592	19562496	162899	2.59	28.75	120.1	Sweet-spot 320x6 (9.83M Muon) + mbs=24 + compiled Muon NS5 + Cooldown SWA
+2026-12-05T20:38:43	e9547b8	exp11_320x6_swa_60m_warmed	1.48344	4.78081	4.55902	1077	13234176	110123	2.53	28.75	120.2	320x6 + Warmed Compiled Muon + Cooldown SWA on 60M fresh FineWeb-Edu tokens
+2026-12-05T20:42:55	e9547b8	exp12_384x6_hifi_adaptive_60m	1.51170	4.87188	4.87458	820	10076160	83902	3.03	40.55	120.1	384x6 (10.6M Muon) + High-Fi Adaptive(4094/12288, d/2 tails) + GPU-resident 60M + FP32-warmed Muon + SWA
+2026-12-05T20:46:06	e9547b8	exp13_320x6_fast_60m	1.45459	4.68783	4.63949	2466	20201472	168276	2.09	28.75	120.0	320x6 + fast Adaptive(2046/8192,d/4) + mbs=16 (8K tok/step) + contiguous GPU 60M + warmed Muon + SWA
+2026-12-05T20:48:47	e9547b8	exp14_384x6_fasthead_tail_ema	1.43059	4.61050	4.50840	1527	18763776	156276	3.10	36.28	120.1	384x6 (10.6M Muon) + ultra-fast Adaptive(2046/8192,d/4) + mbs=24 + contiguous GPU 60M + Late-Tail EMA
+2026-12-05T20:52:09	56a29de	exp15_384x6_compact_engram_60m	1.51108	4.86988	4.93088	827	10162176	84599	3.14	38.42	120.1	Exact exp14 + Compact Context-Gated Micro-Engram (32K x 32 bigram+trigram) on 60M non-repeating tokens
+2026-12-05T20:55:35	56a29de	exp16_512x5_pow2_nowd_10x	1.42698	4.59885	4.47197	1056	17301504	144073	4.22	49.98	120.1	512x5 pow2 TensorCore (15.7M Muon) + mbs=32 + 0 WD on emb/head + 1-sqrt WSD + Muon mom warmup + tail EMA
+2026-12-05T20:58:28	56a29de	exp17_512x5_mbs16_2xsteps	1.47446	4.75186	4.48580	1817	14884864	123999	2.65	49.98	120.0	512x5 pow2 + mbs=16 (2x more optimizer steps!) + 0 WD emb/head + 1-sqrt WSD + Muon mom warmup + tail EMA
+2026-12-05T21:02:30	56a29de	exp18_512x6_gqa_mbs40_10x	1.54237	4.97073	4.95393	471	9646080	80060	7.08	50.76	120.5	512x6 GQA(8/2) + mbs=40 (20.5K tok/step) + 0 WD emb/head + 80/20 linear WSD + Muon mom warmup + tail EMA
+2026-12-05T21:05:39	56a29de	exp19_512x5_mbs32_8020_hotlr	1.44019	4.64143	4.60106	1093	17907712	149014	4.26	49.98	120.2	512x5 true FlashAttn + mbs=32 + 80/20 linear WSD + hotter LR (0.055/0.020/0.016) + 0 WD emb/head + tail EMA
+2026-12-05T21:09:56	56a29de	exp20_tied_adaptive_512x6_10x	1.40750	4.53608	4.44274	966	15826944	131786	4.26	27.39	120.1	WEIGHT-TIED Adaptive Input+Output (8.5M vocab vs 34M!) + 512x6 FlashAttn (18.9M Muon) + 1-sqrt WSD + Tail EMA
+2026-12-05T21:12:53	05a967a	exp21_tied_adaptive_512x5_10x	1.40333	4.52263	4.35119	1083	17743872	143595	3.88	24.24	123.6	WEIGHT-TIED Adaptive 512x5 (24.2M, ~154k tok/s) + cluster log-prior init + 1-sqrt WSD + Tail EMA
+2026-12-05T21:16:26	323dd92	exp22_tied_adaptive_512x5_mbs48_smash10x	1.40812	4.53809	4.52274	686	16859136	140247	5.38	24.24	120.2	WEIGHT-TIED Adaptive 512x5 + mbs=48 (24.6K tok/step) + Muon on tail_proj + fused _foreach_lerp_ EMA
+2026-12-05T21:19:00	323dd92	exp23_tied_adaptive_512x5_mbs32_10x	1.39789	4.50510	4.30346	1082	17727488	145311	3.88	24.24	122.0	WEIGHT-TIED Adaptive 512x5 @ mbs=32 + Muon on tail_proj + fused _foreach_lerp_ EMA + 75/25 1-sqrt WSD (0.045/0.017)
+2026-12-05T22:25:34	9e1a2d9	exp23_ckpt_save	1.46876	4.73350	4.76036	622	10190848	84800	3.81	24.24	120.2	Saving frozen 10x champion checkpoint for Online Test-Time Learning lab

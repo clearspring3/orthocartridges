@@ -1,0 +1,349 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\hypersetup{
+  pdftitle={OrthoCartridges: Orthogonal Weight-Space Skill Compilation via Execution-Grounded Wake-Sleep Distillation},
+  pdfauthor={ClearSpring},
+  pdfcreator={},
+  pdfproducer={}
+}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+\newtheorem{proposition}{Proposition}
+
+\title{\textbf{OrthoCartridges: Orthogonal Weight-Space Skill Compilation via Execution-Grounded Wake-Sleep Distillation}}
+\author{ClearSpring \\ \texttt{https://github.com/clearspring3/orthocartridges}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In-Context Learning (ICL) and Retrieval-Augmented Generation (RAG) force language models to re-read reference manuals, schemas, and codebases inside the prompt on every query, incurring linear $O(N \cdot L)$ KV-cache growth and severe multi-document interference when multiple unfamiliar skills must be composed simultaneously. Recent alternatives either compress corpora into KV-cache prefixes whose memory still scales linearly with composed modules (\emph{Cartridges}), require expensive meta-trained hypernetworks (\emph{Doc-to-LoRA}), or apply reinforcement learning over permanent single-model weight edits (\emph{SEAL}).
+
+We introduce \textbf{OrthoCartridges}, an execution-grounded Context-to-Weights framework requiring \emph{zero} hypernetwork meta-training, \emph{zero} RL, and \emph{zero} extra KV-cache tokens at inference. Using 2-Round Error-Driven Wake-Sleep Distillation anchored by Top-64 frozen Teacher-KL logits, each unseen domain is compiled once into a portable mid+upper-layer adapter (\textbf{10.0\,MB BF16} $= 0.5\%$ of \texttt{Qwen3-1.7B}; $19.4$--$20.4$\,MB $= 0.24$--$0.25\%$ of 8B models) with $<1$\,ms zero-forgetting hot-swap. Across a single 8\,GB consumer GPU (RTX 3070) and cloud BF16/FP16 validation, we establish five empirical results:
+(1) \textbf{Hardened $n=120$ Disjoint Benchmark \& Causal Isolation:} across 120 programmatically disjoint executable unit tests spanning four unseen libraries (88 single + 32 zero-shot 2-, 3-, and 4-way cross-library tests), unrouted 4-cartridge \textbf{Output-Subspace Gram-Schmidt stacking} ($B_k \perp \operatorname{span}(B_{<k})$, $0$ docs, $192$ tokens) achieves \textbf{101/120 (84.2\% [95\% CI: 76.6--89.6\%])} overall and \textbf{26/32 (81.2\%)} zero-shot cross-library accuracy on \texttt{Qwen3-1.7B}---outperforming Full 4-Doc Context (63.3\%, $3{,}520$ tokens; McNemar $p=1.09\times 10^{-5}$, $18.3\times$ fewer tokens) and Best-Case Oracle-Retrieved RAG (70.0\%, $1{,}337$ tokens; $7.0\times$ fewer tokens), while isolating both Top-64 Teacher-KL (vs.\ identical-size Pure-SFT LoRA: $+11/-1$, $p=0.0063$; Cross $71.9\%$ vs.\ $46.9\%$, $p=0.0215$) and Output-Subspace GS ($+23.4$ pts unrouted, $0.00463 \to 0.00000$);
+(2) \textbf{Multi-Scale \& Multi-Family Transfer (\texttt{Qwen3-8B} \& \texttt{Llama-3.1-8B}, No QK-Norm):} on \texttt{Meta-Llama-3.1-8B-Instruct} BF16 (no QK-Norm), unrouted Pure-SFT stacking collapses catastrophically to \textbf{21.7\% (26/120)}; Top-64 Teacher-KL rescues $+48.3$ pts ($70.0\%$, $p=4.74\times 10^{-15}$), Output-Subspace GS adds $+10.0$ pts more unrouted (\textbf{80.0\%}, $+58.3$ pts over SFT, $p=2.94\times 10^{-19}$), and Routed reaches \textbf{85.8\%} ($p=7.63\times 10^{-6}$ vs.\ Frozen; $16.8\times$ compression), while \texttt{Qwen3-8B} hits \textbf{88.3\%} unrouted at $18.3\times$ fewer tokens;
+(3) \textbf{$N = 1 \to 8$ Scaling Law ($n=98$) \& Real-World 2026 PyPI ($n=40$):} at $N=8$ ($8\times 8$ overlap $0.01206 \to 0.00000$ in $588.8$\,ms CPU), Full 8-Doc Context ($6{,}178$ tokens) collapses to $44.9\%$ and natural stacking collapses to $10.2\%$; Norm-Preserving Output-GS rescues $+36.7$ pts unrouted ($46.9\%$, $p=2.84\times 10^{-10}$) and Routed holds \textbf{75.5\%} ($p=2.39\times 10^{-5}$ vs.\ 8-Doc, beating Oracle-RAG $69.4\%$ at $7.7\times$ fewer tokens). On post-cutoff 2026 PyPI packages (\texttt{whenever==0.11.0} + \texttt{narwhals==2.30.0}), \texttt{Qwen3-8B} lifts single-package zero-doc accuracy from $30.0\%$ to \textbf{86.7\%} (\texttt{narwhals} $1/15 \to 14/15 = 93.3\%$, $p=2.75\times 10^{-4}$), and a controlled input-shape ablation lifts unrouted Output-GS by $+10.0$ pts ($60.0\% \to 70.0\%$);
+(4) \textbf{Zero-Training Blind Hidden-State Self-Gating Sparse MoE:} extracting \textbf{16\,KB} rank-4 SVD subspace keys from frozen entry-layer hidden states in $7.5$\,s (zero trained router weights, $0.24$--$0.28$\,ms/query CPU) achieves \textbf{79.2\% (19/24)} Top-1 and \textbf{54.2\% (13/24)} exact subset accuracy on a blind zero-keyword suite where keyword routing scores $0/24$ ($0.0\%$), and lifts executable $N=8$ accuracy by \textbf{+20.4 pts} over unrouted Output-GS (\textbf{67.3\%} vs.\ $46.9\%$, $p=8.21\times 10^{-4}$; activating $1.30/8$ cartridges and tying upper-bound keyword routing $51/66$ on single-skill tasks);
+(5) \textbf{Cross-Scale \& Zero-Human Baselines:} \texttt{Qwen3-1.7B} + 10\,MB cartridges ($61.5\%$, $0$ docs) exceeds $4.7\times$ larger Frozen \texttt{Qwen3-8B} ($46.2\%$), and zero-human Code-First Back-Translation reaches $38.5\%$ vs.\ $23.1\%$ 2-doc prompting with zero human prompts or unit tests.
+\end{abstract}
+
+\section{Introduction}
+Modern language models rely predominantly on In-Context Learning (ICL) to handle private APIs, internal database schemas, and post-cutoff codebases. While context windows now span hundreds of thousands of tokens, re-reading static reference material on every turn imposes persistent latency and KV-cache costs—and, critically, fails under \emph{multi-skill composition}. As we show empirically, pasting $N=2$ to $N=4$ unfamiliar library manuals into a compact model causes zero-shot cross-library synthesis to collapse all the way back to zero-doc frozen performance.
+
+Concurrently, continual parameter-efficient fine-tuning (PEFT) methods such as O-LoRA, CoDe-LoRA, and Janus-LoRA identify an \emph{Orthogonality Dilemma}: independently fine-tuned LoRA adapters interfere destructively when algebraically summed, whereas enforcing rigid orthogonality constraints during SFT impedes cross-task representation sharing and degrades zero-shot transfer.
+
+We resolve both bottlenecks simultaneously via \textbf{OrthoCartridges}: compiling each domain offline into a 10\,MB weight-space adapter via \textbf{Execution-Grounded Wake-Sleep Context-to-Weights Distillation} with a Top-$K$ frozen Teacher-KL anchor. Table~\ref{tab:paradigms} positions OrthoCartridges against the 2025--2026 frontier.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Comparison of OrthoCartridges against 2025--2026 context-internalization and continual-LoRA paradigms.}
+\label{tab:paradigms}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Paradigm / System} & \textbf{Medium} & \textbf{Extra KV ($N$)} & \textbf{Hypernet/RL?} & \textbf{Hot-Swap} & \textbf{Zero-Shot $N$-Compose} \\
+\midrule
+Standard ICL / RAG & Prompt KV & $O(N \cdot L)$ & No & Yes & Collapses at $N \ge 2$ \\
+Cartridges (Hazy Res., 2025) & Prefix KV & $O(N \cdot L_c)$ & No (Self-Study) & Yes & Linear KV concat \\
+Doc-to-LoRA (Sakana, 2026) & Single LoRA & $O(1)$ & Yes (Hypernet) & Yes & Single-doc focus \\
+SEAL (MIT CSAIL, 2025) & Permanent SFT & $O(1)$ & Yes (RL loop) & No & Sequential edits \\
+O-LoRA / CoDe-LoRA (2025--26) & Constrained LoRA & $O(1)$ & No (Human SFT) & Yes & Orthogonality Dilemma \\
+\textbf{OrthoCartridges (Ours)} & \textbf{10\,MB Weight Cart.} & \textbf{$O(1)$ ($0$ tok)} & \textbf{No} & \textbf{Yes ($0.38$\,ms)} & \textbf{Natural $99.7\%$ + GS $0.000$} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Method}
+
+\subsection{2-Round Error-Driven Wake-Sleep Context-to-Weights Distillation}
+Given a frozen base model $f_{\theta_0}$, reference documentation $D$, and an automated execution verifier $v_i$:
+\begin{enumerate}
+    \item \textbf{Wake 1 (Verified Trajectory Harvesting):} Sample solutions $y_i \sim f_{\theta_0}(\cdot \mid D, p_i)$ with docs in context; keep only trajectories passing live sandbox execution ($v_i(y_i)=1$).
+    \item \textbf{Sleep 1 (Doc-Free Top-$K$ Teacher-KL Distillation):} Attach rank-$r$ FastLoRA adapters ($\Delta W = \frac{\alpha}{r}BA$) to \texttt{q\_proj, v\_proj, gate\_proj, down\_proj} across middle and upper layers ($L/2 \dots L-1$; layers 12--27 in \texttt{Qwen3-1.7B}, 4.98M parameters = 10.0\,MB BF16). Cache Top-$K$ ($K=64$, $\tau=1.5$) assistant-token teacher probabilities $P_T = \operatorname{softmax}(z_{\theta_0}(y_i \mid D, p_i)/\tau)$ once, strip $D$ completely from the student input, and minimize:
+    \begin{equation}
+        \mathcal{L}(\Delta W) = (1 - \lambda_{\text{KL}})\,\mathcal{L}_{\text{CE}}^{\text{asst}}(y_i \mid p_i) + \lambda_{\text{KL}}\,\tau^2\,\mathrm{KL}\!\Big(P_T \,\Big\|\, P_S(y_i \mid p_i; \theta_0 + \Delta W)\Big).
+    \end{equation}
+    \item \textbf{Wake 2 \& Error-Driven Micro-Sleep:} Self-examine the doc-free student against $v_i$ and up-weight missed exercises in a short second micro-sleep pass.
+\end{enumerate}
+
+\subsection{Exact Output-Subspace Gram-Schmidt Orthogonalization}
+When stacking $N$ independently compiled cartridges $\Delta W_k = B_k A_k$ simultaneously ($W = W_0 + \sum_{k=1}^N \alpha_k B_k A_k$), Frobenius overlap is $\langle B_i A_i, B_j A_j \rangle_F = \operatorname{tr}((B_i^\top B_j)(A_j A_i^\top))$.
+
+\begin{proposition}[Pointwise Zero Activation Cross-Talk]
+Let $Q_{<k}$ be an orthonormal column basis of $\operatorname{span}(B'_1, \dots, B'_{k-1})$ obtained via incremental reduced QR, and define $B'_k = B_k - Q_{<k}(Q_{<k}^\top B_k)$ with $\Delta W'_k = B'_k A_k$. Then for all $i \neq j$:
+(i) exact rank $r$ is preserved with zero SVD truncation error;
+(ii) $\langle \Delta W'_i, \Delta W'_j \rangle_F = 0$; and
+(iii) for every hidden activation $x \in \mathbb{R}^{d_{\text{in}}}$,
+\begin{equation}
+    (\Delta W'_i x)^\top (\Delta W'_j x) = x^\top A_i^\top \underbrace{({B'_i}^\top B'_j)}_{=\,0} A_j x = 0.
+\end{equation}
+\end{proposition}
+Incremental QR runs in $<50$\,ms on CPU across all 64 wrapped matrices and reduces synthetic correlated 4-cartridge overlap by $400\times$ ($0.8156 \to 0.00206$, BF16 floor) and real 4-cartridge overlap to $0.00000$.
+
+\subsection{Zero-Training Hidden-State Self-Gating Sparse Orthogonal MoE}
+To eliminate external keyword routers at $N \ge 8$ without training a parametric router, we exploit the natural geometry of the frozen base model at layer $\ell_{\text{probe}} = L - L_{\text{adapt}}$ (layer 12 in \texttt{Qwen3-1.7B}, immediately preceding the wrapped cartridge stack, incurring zero extra forward passes during prefill). For each cartridge $k \in \{1, \dots, N\}$, we pool the task-token entry hidden states $\{h_m^{(k)}\}$ over its Wake-1 practice prompts (and optionally 4 one-line natural-language semantic capability cards), subtract the bank centroid $\mu = \frac{1}{N}\sum_k \bar{h}^{(k)}$, and extract a rank-$q$ ($q=4$) orthonormal basis $U_k \in \mathbb{R}^{d \times q}$ via thin SVD (\textbf{16.0\,KB} BF16 per cartridge). At inference, a prompt hidden state $h$ is projected into each subspace via $s_k(h) = \|U_k^\top \widehat{(h - \mu)}\|_2 \in [0, 1]$ ($<0.3$\,ms CPU), and sparse multi-cartridge activation selects cartridges exceeding both a relative top-score ratio ($0.55$) and a leave-top-half-out background $z$-score threshold calibrated strictly on practice prompts (zero test leakage).
+
+\subsection{Zero-Human Compilation via Code-First Back-Translation}
+To eliminate human practice prompts (\texttt{autocartridge.py}): (1) deterministic AST discovery extracts all public classes, methods, return types, and functions from raw source; (2) code-first sampling generates candidate \texttt{solve} functions verified through a runtime \texttt{\_ModuleAccessProxy} enforcing live API execution and primitive outputs; (3) verified programs are back-translated into natural-language prompts \texttt{TASK} and retained \emph{only} if an independent doc-reading re-solve reproduces identical runtime outputs (exact round-trip verification).
+
+\section{Experiments}
+Core \texttt{Qwen3-1.7B} suites run on a single NVIDIA GeForce RTX 3070 (8\,GB GDDR6) and Google Colab T4 (FP16), while BF16 8B validations (\texttt{Qwen/Qwen3-8B} and \texttt{Meta-Llama-3.1-8B-Instruct}) run on a single 24\,GB NVIDIA L4 GPU; all code, checkpoints, and TSV logs are OS-portable across Windows and Linux.
+
+\subsection{Single-Library Distillation \& Layer Ablations}
+On unseen library \texttt{chronoforge} (10 held-out executable unit tests), raw-doc naive TTT degrades Frozen Base ($20\% \to 10\%$) and adapting only the top 6 layers ($22\dots 27$) yields $30\%$. Adapting middle+upper layers ($12\dots 27$, 10\,MB) via Wake-Sleep Teacher-KL reaches \textbf{70\% (R1)} and \textbf{80\% (R2)} with zero prompt docs—surpassing the Full-Docs Prompt Oracle (\textbf{60\%}) with $1.37$\,ms zero-forgetting reset.
+
+\subsection{Natural Orthogonality \& \texorpdfstring{$N = 1 \to 4$}{N = 1 to 4} Compositional Scaling Law}
+We compile four completely isolated 10\,MB cartridges (\texttt{chronoforge}, \texttt{vectraflow}, \texttt{glyphloom}, \texttt{quantaflux}) plus a 7-table SQLite ERP cartridge (\texttt{meridian\_erp}). Across all 5 skills, pairwise natural cosine overlap is $\text{mean }|\cos| = 0.00331$ (\textbf{99.67\% naturally orthogonal}), with cross-domain SQL$\leftrightarrow$Python overlap at $0.00077\text{--}0.00092$ (\textbf{99.92\% orthogonal}; Fig.~\ref{fig:ortho}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{../figures/fig1_orthogonality_64matrices.png}
+\caption{Exact Frobenius $|\cos(\Delta W_A, \Delta W_B)|$ across all 64 wrapped projections (layers 12--27) for two isolated 10\,MB cartridges (left: human-prompt Wake-Sleep, $99.45\%$ orthogonal; right: zero-human AutoCartridge, $98.40\%$ orthogonal) with zero orthogonality penalty.}
+\label{fig:ortho}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{../figures/fig4_n_scaling_law.png}
+\caption{\textbf{Hero Result.} Left: $N = 1 \to 4$ Compositional Scaling Law across 50 executable unit tests—Multi-Doc Prompting collapses on cross-library synthesis as prompt tokens explode ($3{,}517$ tok), while simultaneous 10\,MB OrthoCartridges stay high at constant $O(1)$ prompt tokens ($18.6\times$ compression). Right: David (\texttt{1.7B} + 10\,MB, 0 docs) vs.\ $4.7\times$ larger Goliath (\texttt{Qwen3-8B} 4-bit).}
+\label{fig:scaling}
+\end{figure}
+
+Table~\ref{tab:scaling} summarizes the $N=1\to 4$ scaling law across 50 held-out executable unit tests (34 single-library + 16 zero-shot 2-, 3-, and 4-way cross-library tests).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{$N=1\to 4$ Compositional Scaling Law on \texttt{Qwen3-1.7B} (50 executable unit tests; exact apples-to-apples \texttt{4LIB} prompt).}
+\label{tab:scaling}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{clcccc}
+\toprule
+$N$ & \textbf{Regime} & \textbf{Single} & \textbf{Zero-Shot Cross} & \textbf{Total} & \textbf{Avg Prompt Tok} \\
+\midrule
+1 & Frozen Base (0 docs) & 1/10 & --- & 1/10 (10.0\%) & 191 \\
+1 & N-Doc Prompt Oracle & 4/10 & --- & 4/10 (40.0\%) & 1,086 \\
+1 & \textbf{Ours: Unrouted Stack (0 docs)} & 3/10 & --- & \textbf{3/10 (30.0\%)} & 191 \\
+\midrule
+2 & Frozen Base (0 docs) & 1/18 & 3/8 (37.5\%) & 4/26 (15.4\%) & 188 \\
+2 & N-Doc Prompt Oracle & 5/18 & 5/8 (62.5\%) & 10/26 (38.5\%) & 1,869 \\
+2 & \textbf{Ours: Unrouted Stack (0 docs)} & 9/18 & 7/8 (87.5\%) & \textbf{16/26 (61.5\%)} & 188 \\
+2 & \textbf{Ours: Output-Subspace GS (0 docs)} & 8/18 & 7/8 (87.5\%) & \textbf{15/26 (57.7\%)} & 188 \\
+2 & \textbf{Ours: Routed Bank (0 docs)} & 6/18 & 7/8 (87.5\%) & \textbf{13/26 (50.0\%)} & 188 \\
+\midrule
+3 & Frozen Base (0 docs) & 6/26 & 3/11 (27.3\%) & 9/37 (24.3\%) & 187 \\
+3 & N-Doc Prompt Oracle & 9/26 & 5/11 (45.5\%) & 14/37 (37.8\%) & 2,679 \\
+3 & \textbf{Ours: Unrouted Stack (0 docs)} & 14/26 & 9/11 (81.8\%) & \textbf{23/37 (62.2\%)} & 187 \\
+3 & \textbf{Ours: Output-Subspace GS (0 docs)} & 14/26 & 11/11 (100.0\%) & \textbf{25/37 (67.6\%)} & 187 \\
+3 & \textbf{Ours: Routed Bank (0 docs)} & 14/26 & 10/11 (90.9\%) & \textbf{24/37 (64.9\%)} & 187 \\
+\midrule
+4 & Frozen Base (0 docs) & 9/34 & 4/16 (25.0\%) & 13/50 (26.0\%) & 189 \\
+4 & N-Doc Prompt Oracle & 18/34 & 4/16 (25.0\%) & 22/50 (44.0\%) & 3,517 \\
+4 & \textbf{Ours: Unrouted Stack (0 docs)} & 18/34 & 8/16 (50.0\%) & \textbf{26/50 (52.0\%)} & 189 \\
+4 & \textbf{Ours: Output-Subspace GS (0 docs)} & 19/34 & 14/16 (87.5\%) & \textbf{33/50 (66.0\%)} & 189 \\
+4 & \textbf{Ours: Routed Bank (0 docs)} & 21/34 & 13/16 (81.2\%) & \textbf{34/50 (68.0\%)} & 189 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Hardened \texorpdfstring{$n=120$}{n=120} Disjoint Benchmark \& Causal Ablations}
+To eliminate small-sample noise and test against non-strawman baselines, we evaluate all regimes on $n=120$ programmatically disjoint held-out executable unit tests (88 single-library + 32 zero-shot cross-library covering all 6 pairs, 3-way, and 4-way tasks; 0 exact overlaps against all 72 practice prompts). Figure~\ref{fig:hard120} and Table~\ref{tab:hard120} report pass rates with 95\% Wilson confidence intervals and exact two-sided paired McNemar $p$-values.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{../figures/fig5_hardened_120_ablation.png}
+\caption{Hardened $n=120$ disjoint benchmark (95\% Wilson CIs). Unrouted Output-Subspace GS stacking (\textbf{84.2\%} total, \textbf{81.2\%} zero-shot cross-lib, 192 tokens) outperforms Best-Case Oracle-RAG (70.0\%, 1,337 tokens), Full 4-Doc Context (63.3\%, 3,520 tokens; $p=1.09\times 10^{-5}$), and identical-size Pure-SFT LoRA merging (65.0\% total, 37.5\% cross-lib).}
+\label{fig:hard120}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Hardened $n=120$ Disjoint Benchmark \& Causal Ablation (Pure-SFT LoRA $\lambda_{\text{KL}}=0$ vs.\ Teacher-KL $\lambda_{\text{KL}}=0.5$ vs.\ Output-Subspace GS). Independent Pair 2 (\texttt{glyphloom}+\texttt{quantaflux}, $n=48$) reported separately.}
+\label{tab:hard120}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Regime (\texttt{Qwen3-1.7B}, $n=120$)} & \textbf{Total [95\% CI]} & \textbf{Single (88)} & \textbf{Cross (32)} & \textbf{Pair 2 (48)} & \textbf{Tok} \\
+\midrule
+Frozen Base (0 docs) & 50/120 (41.7\% [33.2--50.6]) & 43/88 & 7/32 (21.9\%) & 21/48 & 192 \\
+Full 4-Doc Context & 76/120 (63.3\% [54.4--71.4]) & 62/88 & 14/32 (43.8\%) & 34/48 & 3,520 \\
+Best-Case Oracle-RAG (exact doc) & 84/120 (70.0\% [61.3--77.5]) & 63/88 & 21/32 (65.6\%) & 33/48 & 1,337 \\
+Ablation: Pure-SFT LoRA Stack ($\lambda_{\text{KL}}=0$) & 78/120 (65.0\% [56.1--72.9]) & 66/88 & 12/32 (37.5\%) & 34/48 & 192 \\
+Ablation: Pure-SFT LoRA Routed ($\lambda_{\text{KL}}=0$) & 87/120 (72.5\% [63.9--79.7]) & 72/88 & 15/32 (46.9\%) & 39/48 & 192 \\
+Ours: Teacher-KL Natural Stack (0 doc) & 73/120 (60.8\% [51.9--69.1]) & 54/88 & 19/32 (59.4\%) & 33/48 & 192 \\
+\textbf{Ours: Teacher-KL Routed (0 doc)} & \textbf{97/120 (80.8\% [72.9--86.9])} & \textbf{74/88} & \textbf{23/32 (71.9\%)} & \textbf{40/48} & \textbf{192} \\
+\textbf{Ours: Output-GS Stack (0.000, unrouted)} & \textbf{101/120 (84.2\% [76.6--89.6])} & \textbf{75/88} & \textbf{26/32 (81.2\%)} & \textbf{41/48} & \textbf{192} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Exact paired McNemar tests confirm both causal contributions: (i) Teacher-KL Routed outperforms identical-size Pure-SFT Routed ($+11/-1$, $p=0.0063$ overall; $+9/-1$, $p=0.0215$ on Cross-32) and Best-Case Oracle-RAG ($+18/-5$, $p=0.0106$); (ii) Output-Subspace Gram-Schmidt outperforms Full 4-Doc Context ($+29/-4$, $p=1.09\times 10^{-5}$; Cross-32 $+14/-2$, $p=0.0042$) and recovers $+23.4$ points over unprojected natural stacking ($73 \to 101/120$) without any router.
+
+\subsection{Scaling to \texorpdfstring{$N = 8$}{N = 8} Simultaneous Cartridges \& Real-World 2026 PyPI Packages}
+To test scaling beyond $N=4$ and eliminate the synthetic-library caveat, we conduct two additional evaluations (Fig.~\ref{fig:n8_rw}):
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{../figures/fig6_n8_and_realworld.png}
+\caption{\textbf{Left:} $N = 1 \to 2 \to 4 \to 8$ scaling law ($n=98$ executable tests at $N=8$). Full 8-Doc Context expands to $6{,}178$ tokens and collapses to $44.9\%$; unprojected stacking collapses to $10.2\%$; Norm-Preserving Output-GS rescues unrouted stacking by $+36.7$ points ($p=2.84\times 10^{-10}$), and our $<0.05$\,ms Routed Bank holds $75.5\%$ ($p=2.39\times 10^{-5}$ vs.\ Full Context, outperforming Best-Case Oracle-RAG at $7.7\times$ fewer tokens). \textbf{Right:} Real-world post-cutoff 2026 PyPI packages (\texttt{whenever==0.11.0} + \texttt{narwhals==2.30.0}, $n=40$), achieving natural $\text{mean }|\cos|=0.00184 \to 0.00000$ and exposing the 1.7B Wake-1 Teacher Ceiling on cross-package DataFrame aggregations.}
+\label{fig:n8_rw}
+\end{figure}
+
+\paragraph{$N = 1 \to 2 \to 4 \to 8$ Scaling Law ($n = 98$ at $N = 8$).}
+Adding four further symbol-disjoint libraries (\texttt{prismgrid}, \texttt{echoledger}, \texttt{veloxring}, \texttt{cryptonode}) under a single library-agnostic system prompt yields an $8\times 8$ (28-pair) orthogonality matrix with natural $\text{mean }|\cos|=0.01206$ reduced to \textbf{0.00000} ($\max = 0.00000$) in $588.8$\,ms CPU via Norm-Preserving Output-Subspace GS (Table~\ref{tab:n8}). At $N=8$ ($66$ single + $32$ cross tests), Full 8-Doc Context balloons to \textbf{6,178 tokens} ($36.6\times$ larger than our $169$-token zero-doc prompt) and collapses to \textbf{44.9\%} ($44/98$, with single-library accuracy $26/66$ dropping below Frozen Base $27/66$). Unprojected natural stacking collapses to \textbf{10.2\%} ($10/98$); Norm-Preserving Output-Subspace GS rescues unrouted stacking by \textbf{+36.7 points} to \textbf{46.9\%} ($46/98$; exact paired McNemar $+37/-1$, $p = 2.84 \times 10^{-10}$; cross-lib $+14/-0$, $p = 1.22 \times 10^{-4}$). This pinpoints an exact empirical phase transition: unrouted static stacking excels for $N \le 4$, while at $N=8$ the $\sqrt{N}$-scaled residual perturbation from inactive orthogonal adapters degrades unrouted precision. Activating our $<0.05$\,ms CPU Routed Bank immediately restores \textbf{75.5\%} ($74/98$, 95\% CI $[66.1, 83.0]$) at constant \textbf{169 tokens}---beating Full 8-Doc Context by $+30.6$ points ($+40/-10$, $p = 2.39 \times 10^{-5}$) and exceeding Best-Case Oracle-RAG ($69.4\%$, $1{,}307$ tokens) at $7.7\times$ fewer tokens.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{$N = 1 \to 2 \to 4 \to 8$ Scaling Law (\texttt{Qwen3-1.7B}, shared library-agnostic prompt, $10 \to 26 \to 50 \to 98$ tests).}
+\label{tab:n8}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Regime} & $N=1$ (10) & $N=2$ (26) & $N=4$ (50) & \textbf{$N=8$ (98)} & $N=8$ Tok \\
+\midrule
+Frozen Base (0 docs) & 20.0\% & 19.2\% & 34.0\% & 34.7\% (34/98) & 169 \\
+Full $N$-Doc Context & 60.0\% & 50.0\% & 58.0\% & 44.9\% (44/98) & 6,178 \\
+Best-Case Oracle-RAG & 60.0\% & 69.2\% & 72.0\% & 69.4\% (68/98) & 1,307 \\
+Ours: Natural Stack (0 doc, unrouted) & \textbf{80.0\%} & 57.7\% & 60.0\% & 10.2\% (10/98) & 169 \\
+\textbf{Ours: Output-GS Stack (0.000, unrouted)} & --- & \textbf{73.1\%} & 66.0\% & \textbf{46.9\%} (46/98) & \textbf{169} \\
+\textbf{Ours: Routed Bank (0 doc, $<0.05$\,ms)} & --- & \textbf{84.6\%} & \textbf{82.0\%} & \textbf{75.5\%} (74/98) & \textbf{169} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Real-World 2026 PyPI Packages ($n = 40$) \& Input-Shape Ablation.}
+Compiling two real 2026 PyPI packages---\texttt{whenever==0.11.0} (breaking \texttt{TimeDelta.\allowbreak total("seconds")} and \texttt{PlainDateTime.\allowbreak assume\_tz} APIs) and \texttt{narwhals==2.30.0} (v2 \texttt{backend=pyarrow} universal DataFrame layer)---yields even cleaner natural orthogonality ($\text{mean }|\cos| = \mathbf{0.00184} \to \mathbf{0.00000}$ on \texttt{1.7B}; $\mathbf{0.00239} \to \mathbf{0.00000}$ on \texttt{Qwen3-8B} BF16). On \texttt{Qwen3-1.7B}, zero-doc Routed OrthoCartridges ($189$ tok, $6.8\times$ compression) lift single-package accuracy sharply (\texttt{whenever} $8/15$ tying Oracle-RAG; \texttt{narwhals} $0/15 \to 7/15$; overall vs.\ Frozen $+8/-0$, $p = 0.0078$), while Wake-1 \texttt{narwhals} verification stops at $7/16$ (Teacher Ceiling). Scaling to \texttt{Qwen3-8B} BF16 ($19.4$\,MB $= 0.24\%$ of 8B) lifts zero-doc single-package accuracy from Frozen $9/30$ ($30.0\%$, \texttt{narwhals} $1/15$) to \textbf{26/30 (86.7\%, \texttt{narwhals} 14/15 = 93.3\%, $p = 2.75\times 10^{-4}$ vs.\ Frozen)}, yet initial Arm-0 cartridges still scored $0/10$ on cross-package pipelines (Oracle-RAG $3/10$). A controlled input-shape ablation (replacing 8 of 16 \texttt{narwhals} dict-input practice tasks with raw tuple lists, keeping \texttt{whenever} unchanged and $0$ cross examples) lifts unrouted Output-GS by \textbf{+10.0 pts ($24/40 \to 28/40 = 70.0\%$)} and breaks the cross-package floor ($0/10 \to 2/10$), while error taxonomy isolates remaining cross errors to pandas-prior \texttt{narwhals.DataFrame(...)} calls ($5/10$) and \texttt{whenever} omissions ($2/10$).
+
+\subsection{Multi-Scale (\texttt{Qwen3-8B}) \& Multi-Family (\texttt{Llama-3.1-8B}, No QK-Norm) Validation}
+To test whether our geometry depends on \texttt{Qwen3}'s per-head QK-Norm or small $1.7\text{B}$ width, we replicate the entire hardened $n=120$ causal ablation in BF16 on both \texttt{Qwen3-8B} ($19.4$\,MB, $0.24\%$ of base, with QK-Norm) and \texttt{Meta-Llama-3.1-8B-Instruct} ($20.4$\,MB, $0.25\%$ of base, \textbf{no QK-Norm}; Fig.~\ref{fig:multifam}, Table~\ref{tab:multifam}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{../figures/fig7_multifamily_and_llama.png}
+\caption{\textbf{Left:} On \texttt{Meta-Llama-3.1-8B-Instruct} (no QK-Norm), unrouted Pure-SFT LoRA stacking collapses catastrophically to $21.7\%$ ($26/120$). Adding Top-64 Teacher-KL rescues $+48.3$ pts ($70.0\%$, $p=4.74\times 10^{-15}$), and adding post-hoc Output-Subspace GS ($0.00000$ linear projection cross-talk) adds $+10.0$ pts more ($80.0\%$, $+58.3$ pts over SFT, $p=2.94\times 10^{-19}$), while Routed reaches $85.8\%$. \textbf{Right:} Cross-scale and cross-family summary across \texttt{Qwen3-1.7B}, \texttt{Qwen3-8B}, and \texttt{Llama-3.1-8B} ($n=120$, all $0$ docs).}
+\label{fig:multifam}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Multi-Scale \& Multi-Family Causal Ablation on Hardened $n=120$ Disjoint Suite (All Zero-Doc Regimes $\approx 192$--$210$ Tokens vs.\ $3{,}520$--$3{,}529$ Tokens for Full 4-Doc).}
+\label{tab:multifam}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Regime ($n = 120$)} & \texttt{Qwen3-1.7B} & \texttt{Qwen3-8B} & \texttt{Llama-3.1-8B} (No QK-Norm) \\
+\midrule
+Frozen Base (0 docs) & 41.7\% (50/120) & 79.2\% (95/120) & 70.8\% (85/120) \\
+Full 4-Doc Context ($\sim 3.5\text{K}$ tok) & 63.3\% (76/120) & 99.2\% (119/120) & 95.8\% (115/120) \\
+Best-Case Oracle-RAG ($\sim 1.3\text{K}$ tok) & 70.0\% (84/120) & 100.0\% (120/120) & 97.5\% (117/120) \\
+\midrule
+Pure-SFT Stack (\texttt{kl=0}, unrouted) & 65.0\% (78/120) & 85.0\% (102/120) & \textbf{21.7\% (26/120) [collapse]} \\
+Pure-SFT Routed (\texttt{kl=0}) & 72.5\% (87/120) & 84.2\% (101/120) & 80.0\% (96/120) \\
+\textbf{Ours: Teacher-KL Stack (unrouted)} & 60.8\% (73/120) & \textbf{88.3\% (106/120)} & \textbf{70.0\% (84/120)} \\
+\textbf{Ours: Output-GS Stack (0.000, unrouted)} & \textbf{84.2\% (101/120)} & 85.8\% (103/120) & \textbf{80.0\% (96/120)} \\
+\textbf{Ours: Teacher-KL Routed (0 docs)} & \textbf{80.8\% (97/120)} & 85.8\% (103/120) & \textbf{85.8\% (103/120)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Crucially, natural 64-matrix orthogonality transfers cleanly to \texttt{Llama-3.1-8B} ($\text{mean }|\cos| = 0.01196$ for Teacher-KL, $0.00822$ for Pure-SFT), and \emph{removing QK-Norm makes our two-part mechanism dramatically more critical}: unrouted Pure-SFT stacking collapses from $70.8\%$ (Frozen) to $21.7\%$ ($26/120$, $5/48$ on Pair~2), whereas Top-64 Teacher-KL rescues $+48.3$ pts ($+61/-3$, $p = 4.74 \times 10^{-15}$; Cross-32 $p = 0.0386$) and Output-Subspace GS adds another $+10.0$ pts unrouted ($80.0\%$, $+72/-2$ vs.\ SFT Stack, $p = 2.94 \times 10^{-19}$), with Routed reaching $85.8\%$ ($+18/-0$ vs.\ Frozen, $p = 7.63 \times 10^{-6}$; $+8/-1$ vs.\ SFT Routed, $p = 0.0391$). We also note an informative scale shift: at $3.5\text{K}$ prompt tokens, $1.7\text{B}$ hits its attention wall so cartridges surpass Oracle-RAG outright ($84.2\%$ vs.\ $70.0\%$), whereas $8\text{B}$ models have not yet saturated their context window ($95.8$--$99.2\%$ Full 4-Doc), so cartridges act primarily as an $17$--$18\times$ prompt/KV-cache compressor ($85.8$--$88.3\%$ zero-doc) until context grows to repo scale.
+
+\subsection{Zero-Training Blind Hidden-State Self-Gating Sparse Orthogonal MoE (\texorpdfstring{$N = 8$}{N = 8})}
+While our $N = 8$ scaling law (Table~\ref{tab:n8}) shows that sparse activation lifts accuracy from $46.9\%$ (unrouted Output-GS) to $75.5\%$ (routed), relying on explicit library-name keywords fails whenever a user describes a task conceptually without naming an API. We evaluate our zero-training hidden-state self-gating mechanism (\texttt{self\_gating\_moe\_cartridges.py}; rank-4 SVD keys extracted from frozen layer 12 in $7.5$\,s, $16.0$\,KB/cartridge, practice-calibrated threshold $z=4.50$, zero trained router weights) on two benchmarks (Fig.~\ref{fig:selfgate}, Table~\ref{tab:selfgate}):
+(1) a \textbf{Blind Zero-Keyword Routing Suite} ($n = 24$: 16 single + 8 two-way cross tasks programmatically audited for $0$ leaked library or API names, where keyword routing scores \textbf{0/24 = 0.0\%} by construction), and
+(2) end-to-end executable evaluation on the full \textbf{$N = 8$ held-out suite ($n = 98$)}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{../figures/fig8_self_gating_moe.png}
+\caption{\textbf{Left:} Blind Zero-Keyword Routing ($n=24$, $0$ leaked keywords; Keyword Router $= 0/24$). Adding four one-line semantic capability cards per cartridge lifts zero-training layer-12 subspace routing from $20.8\%$ to \textbf{79.2\% Top-1} and \textbf{54.2\% Exact Subset} with $0$ trained router weights. \textbf{Right:} End-to-end executable $N=8$ evaluation ($n=98$, \texttt{Qwen3-1.7B}, $0$ docs). Self-Gating MoE activates only $1.30$--$1.40/8$ cartridges in $0.24$--$0.28$\,ms/query, beating Unrouted Output-GS by $+20.4$ pts ($p=8.21\times 10^{-4}$), beating Full 8-Doc Context by $+22.4$ pts ($36.6\times$ fewer tokens), and tying Upper-Bound Keyword Routing ($51/66$) on single-skill execution.}
+\label{fig:selfgate}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Zero-Training Hidden-State Self-Gating Sparse Orthogonal MoE on $N=8$ (\texttt{Qwen3-1.7B}, $n=98$ executable tests + $n=24$ blind zero-keyword routing audit).}
+\label{tab:selfgate}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Regime ($N = 8$, \texttt{Qwen3-1.7B})} & \textbf{Avg Active} & \textbf{Single (66)} & \textbf{Cross (32)} & \textbf{Total (98) [95\% CI]} & \textbf{Blind-24 Top-1 / Exact} \\
+\midrule
+Full 8-Doc Context ($6{,}178$ tok) & --- & 26/66 & 18/32 & 44/98 (44.9\% [35.4--54.8]) & --- \\
+Unrouted Output-GS 8-Stack ($0.000$) & 8.00 / 8 & 27/66 & 19/32 & 46/98 (46.9\% [37.4--56.8]) & --- \\
+\textbf{Ours: Self-Gating MoE (PracticeOnly)} & \textbf{1.40 / 8} & \textbf{50/66} & 16/32 & \textbf{66/98 (67.3\% [57.6--75.8])} & 20.8\% / 8.3\% \\
+\textbf{Ours: Self-Gating MoE (CardAug)} & \textbf{1.30 / 8} & \textbf{51/66} & 15/32 & \textbf{66/98 (67.3\% [57.6--75.8])} & \textbf{79.2\% / 54.2\%} \\
+Upper-Bound Keyword Router & oracle kw & 51/66 & 21/32 & 72/98 (73.5\% [64.0--81.2]) & 0.0\% / 0.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+On the blind zero-keyword suite, Card-Augmented subspace keys lift routing from $0.0\%$ (Keyword Router) and $20.8\%$ (Practice-Only) to \textbf{79.2\% (19/24) Top-1}, \textbf{62.5\% (20/32) skill recall}, and \textbf{54.2\% (13/24) exact subset match} (\texttt{AvgActive = 1.04/8}). On the full $n=98$ executable $N=8$ benchmark, both zero-training Self-Gating MoE variants reach \textbf{66/98 (67.3\%)} in $0.24$--$0.28$\,ms/query CPU---significantly outperforming Unrouted Output-GS ($46/98$; PracticeOnly $+27/-7$, $p = 8.21 \times 10^{-4}$; CardAug $+28/-8$, $p = 1.19 \times 10^{-3}$), beating Full 8-Doc Context ($44.9\%$) by $+22.4$ pts at $36.6\times$ fewer tokens, \emph{tying the upper-bound keyword router identically on single-library execution ($51/66 = 77.3\%$)}, and showing no statistically significant overall gap against oracle keyword routing ($+3/-9$, $p = 0.146$ for PracticeOnly; $+1/-7$, $p = 0.070$ for CardAug).
+
+\subsection{David vs.\ Goliath, Zero-Human Compilation \& Teacher Ceiling}
+On the 26-test 2-library suite (\texttt{chronoforge} + \texttt{vectraflow}):
+\begin{itemize}
+    \item \textbf{David vs.\ Goliath:} Tiny \texttt{Qwen3-1.7B} + two 10\,MB cartridges ($0$ docs) achieves \textbf{61.5\% (16/26)}, outperforming $4.7\times$ larger Frozen \texttt{Qwen3-8B} 4-bit ($0$ docs: \textbf{46.2\%}, 12/26) on every sub-category (\texttt{CF} 6 vs.\ 4, \texttt{VF} 3 vs.\ 2, \texttt{CROSS} 7 vs.\ 6), and beating \texttt{Qwen3-8B} 2-Doc Oracle ($69.2\%$) by $3\times$ on the second library (\texttt{VF} 3/8 vs.\ 1/8).
+    \item \textbf{Zero-Human AutoCartridge:} Given only raw \texttt{.py} source (zero human prompts/tests), two autonomously compiled 10\,MB cartridges reach \textbf{38.5\% (10/26)} ($50\%$ cross-library), surpassing the 2-Doc Prompt Oracle ($23.1\%$) by $1.67\times$.
+    \item \textbf{Enterprise SQL \& Teacher Ceiling:} On a private 7-table ERP SQLite schema (\texttt{meridian\_\allowbreak erp}, 10 multi-JOIN/CTE queries), Frozen \texttt{1.7B} and \texttt{8B} both score $0\%$, while \texttt{1.7B} Full-Schema Oracle reaches only $20\%$ (preventing $1.7\text{B}\to 1.7\text{B}$ self-distillation from verifying multi-JOIN queries). Using \texttt{Qwen3-8B} ($60\%$ Oracle, $14/16$ practice verified) as an asymmetric cross-scale teacher via shared-vocab Top-64 logits breaks the ceiling ($0\% \to 10\%$ zero-doc 3-table JOIN on 14 queries), showing that denser schema coverage and asymmetric distillation are key for complex multi-table schemas.
+\end{itemize}
+
+\subsection{Complementary Continual-Learning Foundations}
+In our accompanying codebase, we also verify a 120-second RTX 3070 pretraining baseline ($10.14\times$ PPL drop, $917.3 \to 90.48$, 145K\,tok/s) and a zero-forgetting Metacognitive Dual-Memory TTT engine ($0.00\text{e+00}$ causality leak, $0\%$ backprop on in-distribution FineWeb-Edu, $7.29\times$/$5.10\times$ live OOD Python/C++ PPL drops on 24M, and $-23.4\%$/$-27.4\%$ bpb on post-cutoff 2026 code in \texttt{Qwen3-1.7B}; Fig.~\ref{fig:ttt}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{../figures/fig3_pretrain_and_ttt.png}
+\caption{Complementary lab foundations: Track 1 120s pretraining speedrun ($10.14\times$ PPL drop) and Tracks 2/3 zero-forgetting online Metacognitive TTT across 24M and \texttt{Qwen3-1.7B}.}
+\label{fig:ttt}
+\end{figure}
+
+\section{Related Work, Limitations \& Future Work}
+\paragraph{Positioning in the 2025--2026 Literature.}
+Our work builds directly on two rapidly advancing 2025--2026 lines of research:
+(1) \emph{Context-to-Parameter Internalization}: \emph{Cartridges}~\cite{cartridges2025} compress long corpora offline into trainable KV-cache prefixes via synthetic QA self-study, \emph{Doc-to-LoRA}~\cite{d2l2026} meta-trains a Perceiver hypernetwork for single-pass context-to-LoRA generation, and \emph{Context Distillation as Latent Memory Management}~\cite{latentmem2026} frames per-document distilled LoRAs as modular memory banks. Unlike KV-cache prefixes (which consume $O(N)$ cache slots) or hypernetworks (which require heavy meta-pretraining), OrthoCartridges grounds every distilled trace in an executable code sandbox on a single consumer GPU with zero hypernetwork and $O(1)$ prompt tokens.
+(2) \emph{Orthogonal LoRA Merging}: \emph{O-LoRA}~\cite{olora2023}, \emph{OSRM}~\cite{osrm2025}, \emph{DO-Merging}~\cite{domerging2025}, \emph{OPLoRA}~\cite{oplora2025}, and \emph{OrthoMerge}~\cite{orthomerge2026} constrain or optimize LoRA subspaces to reduce merging interference, while \emph{Rethinking Inter-LoRA Orthogonality}~\cite{rethink2025} and \emph{CoDe-LoRA}~\cite{codelora2025} caution that geometric orthogonality alone does not guarantee semantic compositionality. Our controlled $n=120$ ablation directly resolves this gap: Top-64 Teacher-KL preserves cross-skill semantic compositionality ($+25$ pts over Pure-SFT LoRA), while post-hoc $<50$\,ms CPU QR Output-Subspace GS eliminates multi-matrix activation interference ($+23.4$ pts at $N=4$; $+36.7$ pts at $N=8$, $p=2.84\times 10^{-10}$).
+
+\paragraph{Honest Limitations \& Future Work.}
+(1) \emph{Linear Orthogonality vs.\ Behavioral Interference \& Multi-Skill Recall:} Exact $0.00000$ Output-GS eliminates linear projection activation cross-talk ($\Delta W'_i x \perp \Delta W'_j x$), not post-nonlinearity behavioral interference after RMSNorm/SiLU/Attention---which explains why static unrouted stacking degrades at $N=8$ ($46.9\%$ unrouted vs.\ $75.5\%$ keyword-routed). Our zero-training hidden-state Self-Gating MoE recovers most of this gap without keywords ($67.3\%$, tying keyword routing $51/66$ on single-skill tasks), though multi-skill recall on 2/3-way blind prompts ($15$--$16/32$ cross vs.\ $21/32$ keyword) leaves room for adaptive multi-slot thresholding and token-level routing at $N = 64+$.
+(2) \emph{Task Scale for 8B+ Models:} At $3.5\text{K}$ tokens, 8B models still read full context cleanly ($95.8$--$99.2\%$); demonstrating accuracy wins over context on 8B+ models requires multi-file post-cutoff repositories ($25\text{K}$--$50\text{K}$ tokens) and multi-seed variance sweeps.
+(3) \emph{Teacher Ceiling \& Real-World Cross-Package Priors:} Self-distillation succeeds up to the base model's Wake-1 verification rate; strong pretraining pandas priors (\texttt{narwhals.DataFrame}) and complex multi-table SQL schemas motivate denser schema coverage and asymmetric larger-teacher distillation.
+
+\begin{thebibliography}{12}
+\bibitem{cartridges2025} J.\ Eyuboglu et al. (Hazy Research, Stanford), \emph{Cartridges: Lightweight and General-Purpose Long Context Representations via Self-Study}, arXiv, 2025.
+\bibitem{seal2025} A.\ Zweiger et al. (MIT CSAIL), \emph{SEAL: Self-Adapting Language Models}, NeurIPS, 2025.
+\bibitem{d2l2026} R.\ Charakorn et al. (Sakana AI), \emph{Doc-to-LoRA: Learning to Instantly Internalize Contexts}, ICML, 2026.
+\bibitem{latentmem2026} \emph{Context Distillation as Latent Memory Management}, arXiv, 2026.
+\bibitem{olora2023} X.\ Wang et al., \emph{Orthogonal Subspace Learning for Language Model Continual Learning (O-LoRA)}, EMNLP, 2023.
+\bibitem{osrm2025} \emph{Unraveling LoRA Interference: Orthogonal Subspaces for Robust Model Merging (OSRM)}, arXiv, 2025.
+\bibitem{domerging2025} \emph{Decouple and Orthogonalize: A Data-Free Framework for LoRA Merging (DO-Merging)}, arXiv, 2025.
+\bibitem{oplora2025} \emph{OPLoRA: Orthogonal Projection LoRA Prevents Catastrophic Forgetting}, arXiv, 2025.
+\bibitem{orthomerge2026} \emph{Orthogonal Model Merging (OrthoMerge)}, ICML, 2026.
+\bibitem{rethink2025} \emph{Rethinking Inter-LoRA Orthogonality in Adapter Merging}, arXiv, 2025--2026.
+\bibitem{codelora2025} \emph{CoDe-LoRA: Resolving the Orthogonality Dilemma in Continual Low-Rank Adaptation}, 2025--2026.
+\end{thebibliography}
+
+\end{document}

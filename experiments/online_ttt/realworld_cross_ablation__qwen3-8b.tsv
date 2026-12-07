@@ -1,0 +1,5 @@
+arm	total_40	total_pct	whenever_15	narwhals_15	cross_10	p_cross_vs_arm0
+arm0_dict_gs	24	60.00	11	13	0	1.000000e+00
+arm1_diverse_gs	28	70.00	12	14	2	5.000000e-01
+arm0_dict_routed	26	65.00	12	14	0	1.000000e+00
+arm1_diverse_routed	28	70.00	12	14	2	5.000000e-01

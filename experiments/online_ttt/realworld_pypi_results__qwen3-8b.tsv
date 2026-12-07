@@ -1,0 +1,9 @@
+regime	total_pass	total_pct	ci95_lo	ci95_hi	whenever_15	narwhals_15	cross_10	avg_tok
+frozen	9	22.50	12.32	37.50	8	1	0	189
+2pkg_full	32	80.00	65.24	89.50	13	15	4	1293
+oracle_rag	32	80.00	65.24	89.50	14	15	3	886
+sft_stack	24	60.00	44.60	73.65	11	13	0	189
+sft_routed	25	62.50	47.03	75.78	12	13	0	189
+kl_stack	24	60.00	44.60	73.65	11	13	0	189
+gs_stack	24	60.00	44.60	73.65	11	13	0	189
+kl_routed	26	65.00	49.51	77.87	12	14	0	189

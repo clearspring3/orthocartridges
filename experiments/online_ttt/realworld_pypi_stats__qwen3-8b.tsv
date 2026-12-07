@@ -1,0 +1,8 @@
+comparison	a_only	b_only	p_value_all40
+ortho_natural_mean_max_gs	0.002387	0.012525	0.000001
+gs_stack vs frozen	16	1	2.746582e-04
+gs_stack vs 2pkg_full	1	9	2.148438e-02
+gs_stack vs oracle_rag	0	8	7.812500e-03
+gs_stack vs sft_stack	1	1	1.000000e+00
+kl_routed vs sft_routed	2	1	1.000000e+00
+kl_routed vs oracle_rag	0	6	3.125000e-02

@@ -1,0 +1,10 @@
+domain	label	val_bpb	val_loss	ppl	f10_bpb	l10_bpb	avg_lam	tail_lam	awake_pct	secs
+fineweb	qwen_fw_0_frozen	0.92692	3.00225	20.13	0.91946	0.91638	0.0000	0.0000	0.0	21.0
+fineweb	qwen_fw_1_meta_hipp	0.91072	2.94978	19.10	0.90812	0.89348	0.0775	0.0631	0.0	15.2
+fineweb	qwen_fw_2_gated_dual	0.91072	2.94978	19.10	0.90812	0.89348	0.0775	0.0631	0.0	14.6
+postcutoff_py26	qwen_py26_0_frozen	0.78176	2.13082	8.42	0.69297	0.63578	0.0000	0.0000	0.0	12.6
+postcutoff_py26	qwen_py26_1_meta_hipp	0.61909	1.68744	5.41	0.63309	0.50165	0.1991	0.2141	0.0	14.6
+postcutoff_py26	qwen_py26_2_gated_dual	0.59885	1.63227	5.12	0.63309	0.47537	0.1856	0.1694	31.6	20.7
+postcutoff_cpp26	qwen_cpp26_0_frozen	0.54485	1.43455	4.20	0.64380	0.47187	0.0000	0.0000	0.0	12.9
+postcutoff_cpp26	qwen_cpp26_1_meta_hipp	0.40938	1.07788	2.94	0.52947	0.40906	0.2012	0.2080	0.0	14.6
+postcutoff_cpp26	qwen_cpp26_2_gated_dual	0.39573	1.04194	2.83	0.52947	0.38731	0.1958	0.1817	41.8	22.7

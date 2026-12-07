@@ -1,0 +1,5 @@
+regime	single_66	cross_32	total_98	total_pct	ci95_lo	ci95_hi
+unrouted_output_gs	27	19	46	46.94	37.36	56.75
+self_gating_moe_practice	50	16	66	67.35	57.56	75.82
+self_gating_moe_card	51	15	66	67.35	57.56	75.82
+keyword_routed	51	21	72	73.47	63.96	81.20

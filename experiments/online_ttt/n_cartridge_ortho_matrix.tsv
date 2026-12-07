@@ -1,0 +1,7 @@
+pair	natural_mean_cos	natural_max_cos	gs_svd_mean_cos
+chronoforge+vectraflow	0.004372	0.014575	0.000001
+chronoforge+glyphloom	0.005409	0.017019	0.000001
+chronoforge+quantaflux	0.006173	0.021048	0.000001
+vectraflow+glyphloom	0.002637	0.008942	0.000001
+vectraflow+quantaflux	0.004508	0.017313	0.000001
+glyphloom+quantaflux	0.004703	0.018935	0.000001
